@@ -1,0 +1,47 @@
+1. THE PAIRS
+   published nonces that are valid: 19576 of 19576
+   other nonces that are valid: 398 of 398
+   ranges used by Patoshi: [0, 2, 3, 4, 5]
+
+2. ORDER OF THE WAVES
+   valid nonces in a higher wave: 0 found, 323 expected if nothing was searched there first
+   valid nonces in a lower wave:  347 found, 330 expected
+
+3. ORDER INSIDE A WAVE: is the published nonce the one with the higher last four digits?
+   same wave: 47 of 51. Exceptions: [543, 8073, 11892, 21893]
+   different waves (should be random): 177 of 347
+
+4. LUCK
+   used to find the pattern: 18 of 18 | used to test it: 29 of 33
+   test pairs vs a coin toss: 1 in 183006
+   strict version: 28 of 32, 1 in 401
+
+5. OTHER WAYS TO SPLIT A WAVE, pairs that work out of 51
+   one straight countdown     32
+   4 processors               29
+   5 processors               34
+   6 processors (full PS3)    27
+   4 processors x 4 lanes     26
+   5 processors x 4 lanes     28
+   6 processors x 4 lanes     27
+   2,048 threads x 10,000     47
+   best of all other lengths from 2 to 300,000: 40 (length 167930)
+
+6. NUMBER OF PROCESSORS, 256 threads on each, over all 398 pairs
+   processors: pairs that do not work | 1: 16, 2: 13, 3: 13, 4: 7, 6: 9, 7: 7, 8: 4, 10: 17, 12: 21, 14: 18, 16: 24, 24: 44
+   same order as 8 x 256: 16 x 128 gives 4, 4 x 512 gives 4, 32 x 64 gives 4
+
+7. SPEED PER RANGE, from the extraNonce and the timestamps
+   five ranges   11.5 s per step, 14.2 MH/s
+   four ranges   11.3 s per step, 14.5 MH/s
+   two or three  11.4 s per step, 14.4 MH/s
+   operations per hash: 6461
+   9600 GT            16.1 MH/s at most, so 14.5 is 90% of it
+   8800 GT / 9800 GT  26.0 MH/s at most, so 14.5 is 56% of it
+   9800 GTX           33.4 MH/s at most, so 14.5 is 43% of it
+
+8. THE NETWORK
+   12 Dec 2009: 27 of 110 blocks
+   December 2009: 869 of 4048 blocks, 1.4 MH/s on average
+   everyone else, best five days of 2009: 7.9 MH/s (from 17 Dec 2009). Five cards non-stop = 72.5, so 9.1x
+   everyone else in 2010, five days from: 1 Feb 14, 1 Mar 29, 1 Apr 41, 8 Apr 65, 13 Apr 74, 18 Apr 80, 28 Apr 82
