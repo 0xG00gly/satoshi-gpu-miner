@@ -78,7 +78,7 @@ for name, shaders, mhz in (('9600 GT', 64, 1625), ('8800 GT / 9800 GT', 112, 150
 print('\n8. THE NETWORK')
 T = [(int(r['time_unix']), int(r['bits_hex'], 16), r['patoshi'] == '1') for r in blocks[1:]]
 work = lambda b: (0xffff << 208) / ((b & 0xffffff) << 8 * ((b >> 24) - 3)) * 2**32
-ts = lambda *a: int(dt.datetime(*a, tzinfo=dt.timezone.utc).timestamp()); day = lambda t: dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime('%-d %b %Y')
+ts = lambda *a: int(dt.datetime(*a, tzinfo=dt.timezone.utc).timestamp()); utc = lambda t: dt.datetime.fromtimestamp(t, dt.timezone.utc); day = lambda t: '%d %s' % (utc(t).day, utc(t).strftime('%b %Y'))
 def mhs(a, b, who): return sum(work(x) for t, x, p in T if a <= t < b and p == who) / (b - a) / 1e6
 a, b = ts(2009, 12, 12), ts(2009, 12, 13); print('   12 Dec 2009: %d of %d blocks' % (sum(p for t, _, p in T if a <= t < b), sum(a <= t < b for t, _, _ in T)))
 a, b = ts(2009, 12, 1), ts(2010, 1, 1); print('   December 2009: %d of %d blocks, %.1f MH/s on average' % (sum(p for t, _, p in T if a <= t < b), sum(a <= t < b for t, _, _ in T), mhs(a, b, True)))
