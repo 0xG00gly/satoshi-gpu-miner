@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Recomputes the numbers in the README from the files in data/. Python 3, nothing to install.  Run: python3 code/verify.py"""
-import csv, gzip, hashlib, math, os, struct, datetime as dt
+"""Recomputes the numbers in the README from the files in data/. Python 3, nothing to install.  Run: python3 code/verify.py
+Stops with an error if the data is not what it should be. It checks the listed pairs. To check that none is missing, re-hash the ranges with scan.c"""
+import csv, gzip, hashlib, math, os, struct, sys, datetime as dt
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', '')
 RANGE, WAVE, STEPS = 163_840_000, 20_480_000, 10_000      # 1 range = 8 waves, 1 wave = 2,048 threads x 10,000 nonces
 def read(f): return list(csv.DictReader(gzip.open(D + f, 'rt') if f.endswith('.gz') else open(D + f)))
@@ -9,6 +10,9 @@ rows = read('pairs_398.csv')
 pairs = [(int(r['height']), int(r['published_nonce']), int(r['other_valid_nonce'])) for r in rows]
 blocks = read('all_blocks_0_55000.csv.gz')
 
+def check(ok, what):
+    if not ok: sys.exit('ERROR: ' + what)
+
 def valid(height, nonce):        # nonces are written big-endian in Patoshi's headers
     h = hashlib.sha256(hashlib.sha256(pat[height][0] + struct.pack('>I', nonce)).digest()).digest()
     return int.from_bytes(h, 'little') <= 0xffff << 208
@@ -16,15 +20,21 @@ def valid(height, nonce):        # nonces are written big-endian in Patoshi's he
 print('1. THE PAIRS')
 print('   published nonces that are valid: %d of %d' % (sum(valid(h, n) for h, (_, n) in pat.items()), len(pat)))
 print('   other nonces that are valid: %d of %d' % (sum(valid(h, x) for h, _, x in pairs), len(pairs)))
+check(len(pat) == 19576 and len(pairs) == 398 and len(blocks) == 55001, 'missing rows')
+check(len(set(pairs)) == len(pairs), 'duplicate pairs')
+check(all(n != x for _, n, x in pairs), 'a pair with twice the same nonce')
+check(all(valid(h, n) for h, (_, n) in pat.items()) and all(valid(h, x) for h, _, x in pairs), 'a nonce that is not valid')
 print('   ranges used by Patoshi:', sorted({n // RANGE for _, n in pat.values()}))
-assert all(pat[h][1] == n and n // RANGE == x // RANGE for h, n, x in pairs)
+check(all(pat[h][1] == n and n // RANGE == x // RANGE for h, n, x in pairs), 'a pair that does not match its block')
 
 same = [(h, n, x) for h, n, x in pairs if n // WAVE == x // WAVE]
 diff = [(h, n, x) for h, n, x in pairs if n // WAVE != x // WAVE]
 print('\n2. ORDER OF THE WAVES')
 above = sum((n // RANGE + 1) * RANGE - (n // WAVE + 1) * WAVE for _, n in pat.values()) / 2**32
 below = sum(n // WAVE * WAVE - n // RANGE * RANGE for _, n in pat.values()) / 2**32
-print('   valid nonces in a higher wave: %d found, %.0f expected if nothing was searched there first' % (sum(x // WAVE > n // WAVE for _, n, x in pairs), above))
+# If the waves were searched in a random order until the first hit, some of the higher ones would already have been searched with nothing in them
+w = [math.exp(-WAVE / 2**32 * k) for k in range(8)]; left = sum(p * (7 - k) for k, p in enumerate(w)) / sum(w) / 7
+print('   valid nonces in a higher wave: %d found, %.0f expected with the waves in a random order' % (sum(x // WAVE > n // WAVE for _, n, x in pairs), above * left))
 print('   valid nonces in a lower wave:  %d found, %.0f expected' % (sum(x // WAVE < n // WAVE for _, n, x in pairs), below))
 
 def higher(p, L=STEPS): return sum(n % L > x % L for _, n, x in p)
@@ -65,9 +75,11 @@ print('   processors: pairs that do not work |', ', '.join('%d: %d' % (p, bad(p)
 print('   same order as 8 x 256: 16 x 128 gives %d, 4 x 512 gives %d, 32 x 64 gives %d' % (bad(16, 128), bad(4, 512), bad(32, 64)))
 
 print('\n7. SPEED PER RANGE, from the extraNonce and the timestamps')
-B = [(int(r['nonce']) // RANGE, int(r['time_unix']), int(r['extranonce'])) for r in blocks]
-for name, lo, hi, s in (('five ranges', 1, 18004, {0, 2, 3, 4, 5}), ('four ranges', 18005, 21308, {0, 2, 3, 4}), ('two or three', 21309, 32255, {0, 2, 3})):
-    Q = [(B[h][2] - B[h - 1][2], B[h][1] - B[h - 1][1]) for h in range(lo + 1, hi + 1) if B[h][0] in s and B[h - 1][0] in s and 1 <= B[h][2] - B[h - 1][2] <= 100]
+# Two Patoshi blocks in a row, extraNonce up by 1 to 100. He leaves c.5 minutes between blocks, so the gap should be at least
+# 299 s + (steps x seconds per step). Takes the seconds per step for which the gaps start the most sharply at that point.
+B = [(r['patoshi'] == '1', int(r['time_unix']), int(r['extranonce'])) for r in blocks]
+for name, lo, hi in (('five ranges', 1, 18004), ('four ranges', 18005, 21308), ('two or three', 21309, 32255)):
+    Q = [(B[h][2] - B[h - 1][2], B[h][1] - B[h - 1][1]) for h in range(lo + 1, hi + 1) if B[h][0] and B[h - 1][0] and 1 <= B[h][2] - B[h - 1][2] <= 100]
     _, k = max((sum((299 <= b - k / 10 * a < 340) - (259 <= b - k / 10 * a < 299) for a, b in Q), k / 10) for k in range(301))
     print('   %-13s %.1f s per step, %.1f MH/s' % (name, k, RANGE / k / 1e6))
 ops = 125 * (6 * 3 + 4 + 7 + 3 + 4) + 93 * (4 * 3 + 2 + 4 + 3) + 8       # 32-bit operations per hash, no rotate instruction

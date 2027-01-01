@@ -15,7 +15,8 @@ int main(int c,char**v){if(c!=4||strlen(v[1])!=152){fputs("usage: scan header76h
  #pragma omp parallel for schedule(static)
  for(uint64_t x=a;x<a+n;x++){uint32_t m[16]={w[16],w[17],w[18],(uint32_t)x,0x80000000,0,0,0,0,0,0,0,0,0,0,640},s[8];memcpy(s,mid,32);comp(s,m);
   uint32_t q[16]={s[0],s[1],s[2],s[3],s[4],s[5],s[6],s[7],0x80000000,0,0,0,0,0,0,256},r[8];memcpy(r,IV,32);comp(r,q);
-  if(r[7]==0&&__builtin_bswap32(r[6])<=0xffff0000u)
+  uint32_t t=__builtin_bswap32(r[6]);
+  if(r[7]==0&&(t<0xffff0000u||(t==0xffff0000u&&!(r[0]|r[1]|r[2]|r[3]|r[4]|r[5]))))
    #pragma omp critical
    printf("%llu\n",(unsigned long long)x);}
  return 0;}

@@ -4,7 +4,7 @@
    ranges used by Patoshi: [0, 2, 3, 4, 5]
 
 2. ORDER OF THE WAVES
-   valid nonces in a higher wave: 0 found, 323 expected if nothing was searched there first
+   valid nonces in a higher wave: 0 found, 163 expected with the waves in a random order
    valid nonces in a lower wave:  347 found, 330 expected
 
 3. ORDER INSIDE A WAVE: is the published nonce the one with the higher last four digits?
